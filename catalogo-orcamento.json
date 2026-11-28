@@ -3,15 +3,48 @@
   "version": "v79",
   "items": [
     {
-      "id": "piso-cozinha",
+      "id": "compra-piso-integrado",
+      "room": "Geral",
+      "category": "Pisos e revestimentos",
+      "name": "Porcelanato — piso integrado e rodapés",
+      "qty": 90,
+      "unit": "m²",
+      "spec": "Sala, cozinha, lavanderia e área lateral, incluindo rodapés de 15 cm e sobra. Quantidade final de compra.",
+      "status": "estimativa",
+      "waste": 0
+    },
+    {
+      "id": "compra-parede-cozinha",
       "room": "Cozinha",
       "category": "Pisos e revestimentos",
-      "name": "Porcelanato de piso",
-      "qty": 25.5,
+      "name": "Porcelanato — paredes da cozinha",
+      "qty": 33,
       "unit": "m²",
-      "spec": "6 × 4.25 m · área bruta do modelo",
+      "spec": "Revestimento separado, até a ilha. Estimativa de compra com sobra; confirmar antes de comprar.",
       "status": "estimativa",
-      "waste": 10
+      "waste": 0
+    },
+    {
+      "id": "compra-parede-banheiro",
+      "room": "Lavabo",
+      "category": "Pisos e revestimentos",
+      "name": "Porcelanato — paredes do banheiro",
+      "qty": 22,
+      "unit": "m²",
+      "spec": "Todas as paredes do banheiro; quantidade final com sobra.",
+      "status": "estimativa",
+      "waste": 0
+    },
+    {
+      "id": "compra-piso-banheiro",
+      "room": "Lavabo",
+      "category": "Pisos e revestimentos",
+      "name": "Porcelanato — piso do banheiro",
+      "qty": 4,
+      "unit": "m²",
+      "spec": "Piso separado; quantidade final com sobra.",
+      "status": "estimativa",
+      "waste": 0
     },
     {
       "id": "assentar-cozinha",
@@ -25,17 +58,6 @@
       "waste": 0
     },
     {
-      "id": "piso-sala",
-      "room": "Sala",
-      "category": "Pisos e revestimentos",
-      "name": "Porcelanato de piso",
-      "qty": 38.724,
-      "unit": "m²",
-      "spec": "4.2 × 9.22 m · área bruta do modelo",
-      "status": "estimativa",
-      "waste": 10
-    },
-    {
       "id": "assentar-sala",
       "room": "Sala",
       "category": "Mão de obra",
@@ -45,17 +67,6 @@
       "spec": "Material separado",
       "status": "estimativa",
       "waste": 0
-    },
-    {
-      "id": "piso-lavabo",
-      "room": "Lavabo",
-      "category": "Pisos e revestimentos",
-      "name": "Porcelanato de piso",
-      "qty": 3.166,
-      "unit": "m²",
-      "spec": "1.73 × 1.83 m · área bruta do modelo",
-      "status": "estimativa",
-      "waste": 10
     },
     {
       "id": "assentar-lavabo",
@@ -69,17 +80,6 @@
       "waste": 0
     },
     {
-      "id": "piso-lavanderia",
-      "room": "Lavanderia",
-      "category": "Pisos e revestimentos",
-      "name": "Porcelanato de piso",
-      "qty": 6.51,
-      "unit": "m²",
-      "spec": "3.1 × 2.1 m · área bruta do modelo",
-      "status": "estimativa",
-      "waste": 10
-    },
-    {
       "id": "assentar-lavanderia",
       "room": "Lavanderia",
       "category": "Mão de obra",
@@ -91,17 +91,6 @@
       "waste": 0
     },
     {
-      "id": "piso-lateral",
-      "room": "Área lateral",
-      "category": "Pisos e revestimentos",
-      "name": "Porcelanato de piso",
-      "qty": 5.31,
-      "unit": "m²",
-      "spec": "2.78 × 1.91 m · área bruta do modelo",
-      "status": "estimativa",
-      "waste": 10
-    },
-    {
       "id": "assentar-lateral",
       "room": "Área lateral",
       "category": "Mão de obra",
@@ -111,17 +100,6 @@
       "spec": "Material separado",
       "status": "estimativa",
       "waste": 0
-    },
-    {
-      "id": "piso-vao",
-      "room": "Área lateral",
-      "category": "Pisos e revestimentos",
-      "name": "Porcelanato de piso",
-      "qty": 0.534,
-      "unit": "m²",
-      "spec": "Vão de passagem · área bruta do modelo",
-      "status": "estimativa",
-      "waste": 10
     },
     {
       "id": "assentar-vao",
@@ -152,17 +130,6 @@
       "name": "Rejunte",
       "qty": null,
       "unit": "kg",
-      "spec": "Consumo ou metragem a conferir",
-      "status": "a medir",
-      "waste": 0
-    },
-    {
-      "id": "rodape",
-      "room": "Geral",
-      "category": "Pisos e revestimentos",
-      "name": "Rodapé",
-      "qty": null,
-      "unit": "m",
       "spec": "Consumo ou metragem a conferir",
       "status": "a medir",
       "waste": 0
@@ -1312,17 +1279,6 @@
       "waste": 0
     },
     {
-      "id": "parede-lavabo",
-      "room": "Lavabo",
-      "category": "Pisos e revestimentos",
-      "name": "Revestimento de parede do lavabo",
-      "qty": null,
-      "unit": "m²",
-      "spec": "Altura a definir",
-      "status": "a medir",
-      "waste": 0
-    },
-    {
       "id": "impermeabilizacao",
       "room": "Lavabo",
       "category": "Pisos e revestimentos",
@@ -1453,7 +1409,7 @@
     "C2X": 4.975,
     "C2Y": 1.025
   },
-  "note": "Catálogo filtrado conforme seleção do orçamento; quantidades estimadas a conferir.",
+  "note": "Porcelanatos principais agrupados conforme definição de compra: 149 m², sobras e rodapés incluídos. Revestimentos amadeirados e impermeabilização permanecem separados.",
   "purchaseGroups": [
     {
       "id": "revest",
