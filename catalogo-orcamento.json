@@ -355,61 +355,6 @@
       "waste": 10
     },
     {
-      "id": "geladeira",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Geladeira",
-      "qty": 1,
-      "unit": "un",
-      "spec": "Nicho do projeto",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "lava-loucas",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Lava-louças",
-      "qty": 1,
-      "unit": "un",
-      "spec": "60 cm",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "forno",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Forno de embutir",
-      "qty": 1,
-      "unit": "un",
-      "spec": "Torre quente",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "micro",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Micro-ondas",
-      "qty": 1,
-      "unit": "un",
-      "spec": "Torre quente",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "cooktop",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Cooktop",
-      "qty": 1,
-      "unit": "un",
-      "spec": "Ilha",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
       "id": "coifa",
       "room": "Cozinha",
       "category": "Eletrodomésticos",
@@ -417,215 +362,6 @@
       "qty": 1,
       "unit": "un",
       "spec": "Modo de instalação a definir",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "filtro",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Filtro de água",
-      "qty": 1,
-      "unit": "un",
-      "spec": "Modelo a definir",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "port-air",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Air fryer",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "port-pot",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Panela elétrica",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "port-blender",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Liquidificador",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "port-mixer",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Mixer",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "port-coffee",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Cafeteira",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "port-kettle",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Chaleira",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "port-scale",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Balança",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "port-processor",
-      "room": "Cozinha",
-      "category": "Eletrodomésticos",
-      "name": "Processador",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "banquetas",
-      "room": "Cozinha",
-      "category": "Móveis e decoração",
-      "name": "Banquetas",
-      "qty": 4,
-      "unit": "un",
-      "spec": "Assento 80 cm no modelo",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "mesa",
-      "room": "Sala",
-      "category": "Móveis e decoração",
-      "name": "Mesa de jantar",
-      "qty": 1,
-      "unit": "un",
-      "spec": "1,12 × 3,00 m",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "cadeiras",
-      "room": "Sala",
-      "category": "Móveis e decoração",
-      "name": "Cadeiras de jantar",
-      "qty": 12,
-      "unit": "un",
-      "spec": "Pretas, trama",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "tapete",
-      "room": "Sala",
-      "category": "Móveis e decoração",
-      "name": "Tapete",
-      "qty": 1,
-      "unit": "un",
-      "spec": "Cinza, 2,36 × 3,10 m",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "rack",
-      "room": "Sala",
-      "category": "Móveis e decoração",
-      "name": "Rack",
-      "qty": 1,
-      "unit": "un",
-      "spec": "2,70 m",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "painel",
-      "room": "Sala",
-      "category": "Móveis e decoração",
-      "name": "Painel de TV",
-      "qty": 1,
-      "unit": "un",
-      "spec": "2,70 m",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "tv",
-      "room": "Sala",
-      "category": "Eletrodomésticos",
-      "name": "Televisão",
-      "qty": 1,
-      "unit": "un",
-      "spec": "Modelo a definir",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "sofa",
-      "room": "Sala",
-      "category": "Móveis e decoração",
-      "name": "Sofá modular com chaise",
-      "qty": 1,
-      "unit": "un",
-      "spec": "3 m; greige",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "almofadas",
-      "room": "Sala",
-      "category": "Móveis e decoração",
-      "name": "Almofadas",
-      "qty": 3,
-      "unit": "un",
-      "spec": "",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "flores",
-      "room": "Sala",
-      "category": "Móveis e decoração",
-      "name": "Arranjo de flores e vaso",
-      "qty": 1,
-      "unit": "un",
-      "spec": "",
       "status": "projeto",
       "waste": 0
     },
@@ -736,17 +472,6 @@
       "qty": 1,
       "unit": "un",
       "spec": "1.16 × 1 m",
-      "status": "projeto",
-      "waste": 0
-    },
-    {
-      "id": "abertura-2",
-      "room": "Sala",
-      "category": "Portas e janelas",
-      "name": "Porta-balcão de vidro",
-      "qty": 1,
-      "unit": "un",
-      "spec": "2.73 × 2.1 m",
       "status": "projeto",
       "waste": 0
     },
@@ -1728,5 +1453,112 @@
     "C2X": 4.975,
     "C2Y": 1.025
   },
-  "note": "Quantidades do modelo precisam de conferência. Itens opcionais não entram no total até ativação."
+  "note": "Catálogo filtrado conforme seleção do orçamento; quantidades estimadas a conferir.",
+  "purchaseGroups": [
+    {
+      "id": "revest",
+      "section": "Acabamentos",
+      "name": "Porcelanatos e revestimentos"
+    },
+    {
+      "id": "insumos",
+      "section": "Acabamentos",
+      "name": "Argamassa, rejunte e rodapés"
+    },
+    {
+      "id": "pintura",
+      "section": "Acabamentos",
+      "name": "Pintura e preparação das paredes"
+    },
+    {
+      "id": "gesso",
+      "section": "Acabamentos",
+      "name": "Forro de gesso"
+    },
+    {
+      "id": "marcenaria",
+      "section": "Cozinha",
+      "name": "Marcenaria completa"
+    },
+    {
+      "id": "granitos",
+      "section": "Cozinha",
+      "name": "Granitos e bancadas"
+    },
+    {
+      "id": "cuba-cozinha",
+      "section": "Cozinha",
+      "name": "Cuba e torneira"
+    },
+    {
+      "id": "coifa",
+      "section": "Cozinha",
+      "name": "Coifa e exaustão"
+    },
+    {
+      "id": "vaso",
+      "section": "Banheiro",
+      "name": "Vaso sanitário"
+    },
+    {
+      "id": "cuba-lavabo",
+      "section": "Banheiro",
+      "name": "Cuba e torneira"
+    },
+    {
+      "id": "espelho",
+      "section": "Banheiro",
+      "name": "Espelho"
+    },
+    {
+      "id": "estrutura",
+      "section": "Escada",
+      "name": "Estrutura da escada"
+    },
+    {
+      "id": "degraus",
+      "section": "Escada",
+      "name": "Revestimento dos degraus"
+    },
+    {
+      "id": "guarda",
+      "section": "Escada",
+      "name": "Guarda-corpo e corrimão"
+    },
+    {
+      "id": "portas",
+      "section": "Infraestrutura",
+      "name": "Portas de madeira"
+    },
+    {
+      "id": "janelas",
+      "section": "Infraestrutura",
+      "name": "Janelas"
+    },
+    {
+      "id": "portao",
+      "section": "Infraestrutura",
+      "name": "Portão"
+    },
+    {
+      "id": "eletrica",
+      "section": "Infraestrutura",
+      "name": "Materiais elétricos"
+    },
+    {
+      "id": "hidraulica",
+      "section": "Infraestrutura",
+      "name": "Materiais hidráulicos"
+    },
+    {
+      "id": "luz",
+      "section": "Infraestrutura",
+      "name": "Iluminação"
+    },
+    {
+      "id": "servicos",
+      "section": "Serviços",
+      "name": "Mão de obra geral"
+    }
+  ]
 }
