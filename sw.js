@@ -1,4 +1,4 @@
-const CACHE='minha-casa-orcamento-v4-2',ROOT=new URL('./',self.location.href).href;
+const CACHE='minha-casa-orcamento-v4-3',ROOT=new URL('./',self.location.href).href;
 const ASSETS=['index.html','manifest.webmanifest','icon.svg','catalogo-orcamento.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(x=>new Request(ROOT+x,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('minha-casa-orcamento-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
