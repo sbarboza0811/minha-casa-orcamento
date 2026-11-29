@@ -167,4 +167,10 @@ const beforeContractSummary=summary;summary=function(t){beforeContractSummary(t)
 
 theme();const hadCatalog=state.catalog.length>0;normalizeFloors();normalizeContracts();if(hadCatalog)save();render();connection();if(!hadCatalog){fetch('./catalogo-orcamento.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{if(!hadCatalog)merge(c);sync()}).catch(()=>sync())}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// Exportação somente leitura, solicitada pelo planejamento financeiro na mesma origem.
+if(new URLSearchParams(location.search).has('finance_export')&&window.parent!==window){
+ const sendFinance=()=>{if(!state.catalog.length)return;window.parent.postMessage({type:'casa-finance-export',items:items(true).map(x=>({id:x.id,name:x.name,category:x.category,room:x.room,active:x.active,archived:x.archived,total:x.total,paid:x.paid})),backup:state},location.origin)};
+ sendFinance();window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.parent&&e.data?.type==='casa-finance-request')sendFinance()});
+}
 </script></body></html>
