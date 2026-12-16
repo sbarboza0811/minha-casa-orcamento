@@ -222,7 +222,7 @@ function chatApply(raw){
  }catch(e){alert('Nenhuma alteração aplicada: '+e.message)}
 }
 function chatContext(){
- const t=totals();return {schema:'obra-context-v1',budget:state.budget,items:t.a.map(x=>({id:x.id,name:x.name,group:x.purchaseGroup,room:x.room,active:x.active,estimate:x.total,planned:chatPlan(state)[x.id]??null,committed:chatCommit(state)[x.id]??null,paid:x.paid})),payments:state.payments,scheduled:state.scheduled||[],groups:GROUPS.map(g=>({id:g[0],name:g[2]})),instruction:'Responda com JSON {schema:"obra-chat-v1",id:"identificador-unico",ops:[...]}. Operações: planned/committed/estimate {op,item,value}; payment/schedule {op,item,amount,date,method,supplier,notes}; budget {op,value}; add {op,item:"manual-id",name,room,group}. Valores em reais, datas YYYY-MM-DD. Não invente pagamentos. Gere também link https://sbarboza0811.github.io/minha-casa-orcamento/#chat= seguido de encodeURIComponent(JSON.stringify(patch)).'};
+ const t=totals();return {schema:'obra-context-v1',budget:state.budget,items:t.a.map(x=>({id:x.id,name:x.name,group:x.purchaseGroup,room:x.room,active:x.active,estimate:x.total,planned:chatPlan(state)[x.id]??null,committed:chatCommit(state)[x.id]??null,paid:x.paid})),payments:state.payments,scheduled:state.scheduled||[],groups:GROUPS.map(g=>({id:g[0],name:g[2]})),instruction:'Responda com JSON {schema:"obra-chat-v1",id:"identificador-unico",ops:[...]}. Operações: planned/committed/estimate {op,item,value}; payment/schedule {op,item,amount,date,method,supplier,notes}; budget {op,value}; add {op,item:"manual-id",name,room,group}. Valores em reais, datas YYYY-MM-DD. Não invente pagamentos. Entregue o JSON como arquivo privado ou texto, sem valores em links.'};
 }
 function chatDialog(){
  dialog(head('Atualizar via ChatGPT')+'<p class="muted">Exporte o contexto para enviar ao ChatGPT. Cole aqui o JSON de atualização recebido. Nenhum dado é enviado automaticamente à internet.</p><div class="actions"><button id="chatExport">Exportar contexto JSON</button><button id="chatCopy">Copiar contexto</button></div><label>Atualização JSON<textarea id="chatRaw" rows="7" placeholder=\'{"schema":"obra-chat-v1","id":"...","ops":[...]}\'></textarea></label><button class="primary" id="chatApply">Conferir e aplicar</button>');
@@ -289,13 +289,13 @@ function simpleMenu(){
  el('simpleRefresh').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 }
 function simpleContext(){
- return {schema:'obra-context-v1',items:simpleRows().map(x=>({id:x.id,name:x.name,planned:x.planned,paid:x.paid})),unpriced:items().filter(x=>simplePlanned(x)==null&&x.paid===0&&!x.id.startsWith('manual-')).map(x=>({id:x.id,name:x.name})),instruction:'Gere JSON {schema:"obra-chat-v1",id:"identificador-unico",ops:[...]}. Use planned {op,item,value} para o valor planejado total; payment {op,item,amount,date} para um novo pagamento; add {op,item:"manual-id",name,group:"outros"} para nova despesa. Valores em reais, datas YYYY-MM-DD. Não invente pagamentos. Gere também link https://sbarboza0811.github.io/minha-casa-orcamento/#chat= seguido de encodeURIComponent(JSON.stringify(patch)).'};
+ return {schema:'obra-context-v1',items:simpleRows().map(x=>({id:x.id,name:x.name,planned:x.planned,paid:x.paid})),unpriced:items().filter(x=>simplePlanned(x)==null&&x.paid===0&&!x.id.startsWith('manual-')).map(x=>({id:x.id,name:x.name})),instruction:'Gere JSON {schema:"obra-chat-v1",id:"identificador-unico",ops:[...]}. Use planned {op,item,value} para o valor planejado total; payment {op,item,amount,date} para um novo pagamento; add {op,item:"manual-id",name,group:"outros"} para nova despesa. Valores em reais, datas YYYY-MM-DD. Não invente pagamentos. Entregue o JSON como arquivo privado ou texto, sem valores em links.'};
 }
 chatContext=simpleContext;
 const simplePreviousPatch=chatPatch;
 chatPatch=function(p,base){const result=simplePreviousPatch(p,base);for(const op of p.ops){if(op.op==='planned'){result.next.planOriginal[op.item]=op.value;result.next.edits[op.item]={...result.next.edits[op.item],active:true}}}return result};
 chatDialog=function(){
- dialog(head('Atualizar pelo ChatGPT')+'<p class="muted">Envie o contexto ao ChatGPT, depois abra o link recebido ou cole a atualização abaixo.</p><div class="actions"><button id="chatExport">Exportar contexto</button><button id="chatCopy">Copiar contexto</button></div><label>Atualização<textarea id="chatRaw" rows="5" placeholder="Cole o JSON recebido"></textarea></label><button class="primary" id="chatApply">Conferir e aplicar</button>');
+ dialog(head('Atualizar pelo ChatGPT')+'<p class="muted">Compartilhe o contexto somente se desejar. Importe ou cole o JSON recebido; não coloque valores privados em links.</p><div class="actions"><button id="chatExport">Exportar contexto</button><button id="chatCopy">Copiar contexto</button></div><label>Atualização<textarea id="chatRaw" rows="5" placeholder="Cole o JSON recebido"></textarea></label><button class="primary" id="chatApply">Conferir e aplicar</button>');
  el('chatExport').onclick=()=>download('contexto-orcamento.json',JSON.stringify(simpleContext(),null,2),'application/json');
  el('chatCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(simpleContext(),null,2));toast('Contexto copiado')}catch(e){alert('Use Exportar contexto.')}};
  el('chatApply').onclick=()=>{try{const p=JSON.parse(el('chatRaw').value),r=chatPatch(p,state);if(!confirm('Conferir alterações:\n\n'+r.lines.join('\n')+'\n\nAplicar?'))return;if(simpleStore(r.next,'Atualização aplicada'))close()}catch(e){alert('Nenhuma alteração aplicada: '+e.message)}};
@@ -325,16 +325,16 @@ function histParse(p){
    const key='almir-'+k+'-'+id;if(seen.has(key))throw Error('Registro repetido no arquivo: '+id);seen.add(key);
    const installments=x.parcelas??null;if(installments!==null&&(!Number.isInteger(installments)||installments<1||installments>120))throw Error('Parcelamento inválido.');
    const parts=Array.isArray(x.itens)?x.itens.map(y=>({name:chatString(y.descricao,400),amount:chatAmount(y.valor)})):[];
-   result.push({key,kind:k,project,date,amount,name,status,source,installments,parts,notes:chatString(x.observacao||'',1000),resolution:'pending'});
+   result.push({key,kind:k,project,date,amount,name,status,source,installments,parts,alternativeGroup:x.grupo_alternativas?chatId(x.grupo_alternativas):null,notes:chatString(x.observacao||'',1000),resolution:'pending'});
   }
  }
  return result;
 }
 function histMerge(p,base){
  const incoming=histParse(p),next=JSON.parse(JSON.stringify(base)),old=histRecords(next),byKey=new Map(old.map(r=>[r.key,r]));let added=0,unchanged=0,conflicts=0;
- for(const r of incoming){const prev=byKey.get(r.key);if(!prev){old.push(r);byKey.set(r.key,r);added++}else if(['kind','project','date','amount','name','status','source','installments','notes'].every(k=>prev[k]===r[k])&&JSON.stringify(prev.parts)===JSON.stringify(r.parts)){unchanged++}else{conflicts++}}
+ for(const r of incoming){const prev=byKey.get(r.key);if(!prev){old.push(r);byKey.set(r.key,r);added++}else if(['kind','project','date','amount','name','status','source','installments','notes'].every(k=>prev[k]===r[k])&&JSON.stringify(prev.parts)===JSON.stringify(r.parts)){if(r.alternativeGroup&&!prev.alternativeGroup)prev.alternativeGroup=r.alternativeGroup;unchanged++}else{conflicts++}}
  next.historyRecords=old;
- next.historyNotes=Array.isArray(p.pendencias)?p.pendencias.slice(0,100).map(x=>chatString(x,1200)):[];
+ next.historyNotes=[...new Set([...(next.historyNotes||[]),...(Array.isArray(p.pendencias)?p.pendencias.slice(0,100).map(x=>chatString(x,1200)):[])])].slice(0,200);
  return {next,added,unchanged,conflicts};
 }
 let histFilter='reforma';
@@ -453,6 +453,20 @@ const histPrevMenu=simpleMenu;simpleMenu=function(){histPrevMenu();const b=docum
 const histPrevContext=chatContext;chatContext=function(){return {...histPrevContext(),payments:state.payments,scheduled:state.scheduled||[],historyRecords:histRecords(),historyNotes:state.historyNotes||[]}};
 const histPrevSummary=summary;summary=function(){histPrevSummary();const button=document.createElement('button');button.className='simple-chat';button.textContent='Histórico e comprovantes'+(histRecords().length?' ('+histRecords().length+')':'');button.onclick=histView;el('resumo').append(button)};
 const histPrevDialog=chatDialog;chatDialog=function(){histPrevDialog();const b=document.createElement('button');b.textContent='Importar histórico do WhatsApp';b.onclick=histView;el('dialog').append(b);el('chatExport').onclick=()=>download('contexto-orcamento.json',JSON.stringify(chatContext(),null,2),'application/json');el('chatCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(chatContext(),null,2));toast('Contexto copiado')}catch(e){alert('Use Exportar contexto.')}}};
+
+
+/* Local-only quote comparison and reconciliation overview; no personal seed data. */
+function localQuoteCompare(){
+ const quotes=histRecords().filter(r=>r.project==='reforma'&&r.kind==='orcamentos');
+ const groups=new Map();
+ for(const r of quotes){const key=r.alternativeGroup||r.key;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
+ const title=k=>k.startsWith('almir-')?'Orçamento individual':k.replaceAll('_',' ');
+ dialog(head('Comparar orçamentos')+'<p class="muted">Alternativas não são somadas. Escolha somente um orçamento por despesa. Cotações não são pagamentos.</p><button id="localQuoteImport">Importar arquivo de dados</button>'+([...groups].map(([k,rows])=>{const sorted=[...rows].sort((a,b)=>a.amount-b.amount);return '<div class="card"><h3>'+esc(title(k))+'</h3>'+sorted.map(r=>'<div class="row"><div><b>'+esc(r.name)+'</b><br><small>'+esc(r.notes||r.status.replaceAll('_',' '))+'</small><br><button data-local-quote="'+esc(r.key)+'">Conferir / escolher</button></div><div class="right"><b>'+money(r.amount)+'</b>'+(r.resolution==='linked'?'<br><small>Vinculado</small>':'')+'</div></div>').join('')+'</div>'}).join('')||'<p>Nenhuma cotação importada.</p>'));
+ el('localQuoteImport').onclick=histView;
+ el('dialog').querySelectorAll('[data-local-quote]').forEach(b=>b.onclick=()=>histDetail(b.dataset.localQuote));
+}
+const localPriorSummary=summary;
+summary=function(){localPriorSummary();const section=el('resumo'),rows=histRecords().filter(r=>r.project==='reforma'&&r.resolution==='pending'),paid=rows.filter(histPaid),q=histRecords().filter(r=>r.project==='reforma'&&r.kind==='orcamentos');const panel=document.createElement('div');panel.className='card';panel.innerHTML='<h3>Importações locais</h3><p class="muted">'+rows.length+' registros da reforma a revisar. '+paid.length+' pagamentos identificados ('+money(paid.reduce((s,r)=>s+r.amount,0))+') ainda não conciliados; podem já estar no executado. Não some novamente.</p><div class="actions"><button id="localImport">Importar / revisar</button><button id="localCompare">Comparar cotações ('+q.length+')</button></div>';section.append(panel);el('localImport').onclick=histView;el('localCompare').onclick=localQuoteCompare;el('version').textContent='Orçamento · v5.3 · '+(saveFailed?'Não salvo':'Local')};
 
 theme();const hadCatalog=state.catalog.length>0;normalizeFloors();normalizeContracts();if(hadCatalog)save();render();connection();if(window.parent===window)chatLink();if(!hadCatalog)save();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
