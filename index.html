@@ -306,7 +306,7 @@ summary=function(){
  el('simpleAdd').onclick=()=>simpleEdit();el('simpleChat').onclick=chatDialog;el('resumo').querySelectorAll('[data-simple-id]').forEach(b=>b.onclick=()=>simpleEdit(b.dataset.simpleId));
 };
 render=function(){tab='resumo';document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='resumo');el('version').textContent='Orçamento · '+(saveFailed?'Não salvo':'Local');summary()};
-el('simpleMenu').onclick=simpleMenu;
+el('simpleMenu').onclick=()=>simpleMenu();
 
 
 // Histórico financeiro importado, isolado do catálogo publicado.
@@ -343,7 +343,7 @@ function histView(){
  dialog(head('Histórico importado')+'<p class="muted">Os registros ficam apenas neste aparelho. Somente pagamentos conciliados entram no executado. Compras parceladas não são automaticamente marcadas como pagas.</p><div class="actions"><button id="histImport" class="primary">Importar arquivo JSON</button><button id="histBackup">Exportar histórico</button></div><input type="file" id="histInput" accept=".json,application/json" hidden><label>Etapa<select id="histFilter"><option value="reforma">Reforma atual</option><option value="anterior">Obras anteriores</option><option value="todos">Todas</option></select></label><p><b>'+rows.length+'</b> registros · '+rows.filter(r=>r.resolution==='pending').length+' a revisar</p>'+rows.map(r=>'<div class="card"><small>'+esc(histKinds[r.kind])+' · '+esc(r.date)+' · '+esc(histLabel(r))+'</small><h3>'+esc(r.name)+'</h3><p><b>'+money(r.amount)+'</b>'+(r.installments?' · '+r.installments+'x':'')+'</p><small>'+esc(r.resolution==='pending'?'A revisar':r.resolution==='linked'?'Conciliado com despesa':r.resolution==='existing'?'Já registrado':'Arquivado')+' · '+esc(r.status.replaceAll('_',' '))+'</small><div class="actions"><button data-hist-open="'+esc(r.key)+'">Conferir detalhes</button></div></div>').join('')+(state.historyNotes?.length?'<div class="card"><h3>Pendências da extração</h3>'+state.historyNotes.map(n=>'<p>'+esc(n)+'</p>').join('')+'</div>':''));
  el('histFilter').value=histFilter;el('histFilter').onchange=e=>{histFilter=e.target.value;histView()};
  el('histImport').onclick=()=>el('histInput').click();const bulk=document.createElement('button');bulk.textContent='Conciliar mão de obra';bulk.onclick=histBulk;el('histImport').parentNode.append(bulk);
- el('histInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5*1024*1024)throw Error('Arquivo excede 5 MB.');const p=JSON.parse(await f.text()),r=histMerge(p,state);if(!confirm('Importar '+r.added+' novos registros para revisão? '+r.unchanged+' já existentes; '+r.conflicts+' divergentes (preservados). Nenhum total será alterado nesta etapa.'))return;if(simpleStore(r.next,'Histórico importado'))histView()}catch(err){alert(err.message)}};
+ el('histInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>35*1024*1024)throw Error('Arquivo excede 35 MB.');const p=JSON.parse(await f.text()),r=histMerge(p,state);if(!confirm('Importar '+r.added+' novos registros para revisão? '+r.unchanged+' já existentes; '+r.conflicts+' divergentes (preservados). Comprovantes no pacote: '+(Array.isArray(p.anexos)?p.anexos.length:0)+'. Nenhum total será alterado nesta etapa.'))return;const btn=el('histImport');btn.disabled=true;try{const count=await histEvidenceImport(p,histRecords(r.next));if(simpleStore(r.next,'Histórico importado · '+count+' comprovantes locais'))histView()}finally{btn.disabled=false}}catch(err){alert(err.message)}};
  el('histBackup').onclick=()=>download('historico-obra-local.json',JSON.stringify({records:histRecords(),notes:state.historyNotes||[]},null,2),'application/json');
  el('dialog').querySelectorAll('[data-hist-open]').forEach(b=>b.onclick=()=>histDetail(b.dataset.histOpen));
 }
@@ -416,6 +416,26 @@ function histDetail(key){
  el('histEvidence').onchange=async e=>{try{for(const f of e.target.files){if(f.size>20*1024*1024)throw Error('Máximo de 20 MB por arquivo.');if(!/^image\/|^application\/pdf$/.test(f.type))throw Error('Formato não permitido.');await histEvidenceWrite({id:uid(),record:key,name:f.name,blob:f})}await histEvidenceList(key)}catch(err){alert(err.message)}};
  histEvidenceList(key).catch(()=>{if(el('histEvidenceList'))el('histEvidenceList').textContent='Armazenamento de arquivos indisponível.'});
 }
+async function histEvidenceImport(p,records){
+ if(p.anexos===undefined)return 0;
+ if(!Array.isArray(p.anexos)||p.anexos.length>250)throw Error('Lista de comprovantes inválida.');
+ const known=new Set(records.map(x=>x.key)),values=[],seen=new Set();let total=0;
+ for(const a of p.anexos){
+  const record=chatId(a.registro),name=chatString(a.nome,200),type=a.tipo;
+  if(!known.has(record)||!['image/jpeg','image/png','application/pdf'].includes(type)||typeof a.base64!=='string'||a.base64.length>28000000||!(/^[a-f0-9]{64}$/.test(a.sha256)))throw Error('Comprovante inválido.');
+  const raw=atob(a.base64),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));total+=bytes.length;
+  if(total>25*1024*1024)throw Error('Limite total de comprovantes excedido.');
+  if(type==='image/jpeg'&&(bytes[0]!==255||bytes[1]!==216)||type==='image/png'&&(bytes[0]!==137||bytes[1]!==80)||type==='application/pdf'&&!raw.startsWith('%PDF'))throw Error('Formato de comprovante inválido.');
+  if(!crypto.subtle)throw Error('Abra o aplicativo na conexão HTTPS para importar comprovantes.');
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+  if(hash!==a.sha256)throw Error('Comprovante corrompido: '+name);
+  const id=record+'-'+hash;if(seen.has(id))continue;seen.add(id);
+  values.push({id,record,name,blob:new Blob([bytes],{type})});
+ }
+ if(!values.length)return 0;
+ const db=await histDB();try{await new Promise((res,rej)=>{const tx=db.transaction('files','readwrite'),store=tx.objectStore('files');for(const v of values)store.put(v);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}finally{db.close()}
+ return values.length;
+}
 function histDB(){return new Promise((res,rej)=>{const q=indexedDB.open('minhaCasa.orcamento.comprovantes',1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function histEvidenceWrite(value){const db=await histDB();try{await new Promise((res,rej)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(value);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}finally{db.close()}}
 async function histEvidenceList(key){
@@ -423,6 +443,13 @@ async function histEvidenceList(key){
  const target=el('histEvidenceList');if(!target)return;target.textContent='';
  for(const f of list.filter(x=>x.record===key)){const b=document.createElement('button');b.textContent='Baixar '+f.name;b.onclick=()=>download(f.name,f.blob,f.blob.type);target.append(b)}
 }
+async function histEvidenceBackup(){
+ const db=await histDB();let list;try{list=await new Promise((res,rej)=>{const q=db.transaction('files').objectStore('files').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}finally{db.close()}
+ const attachments=[];
+ for(const f of list){const bytes=new Uint8Array(await f.blob.arrayBuffer()),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');let raw='';for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));attachments.push({registro:f.record,nome:f.name,tipo:f.blob.type,sha256:hash,base64:btoa(raw)})}
+ download('comprovantes-obra-local.json',JSON.stringify({anexos:attachments}),'application/json');
+}
+const histPrevMenu=simpleMenu;simpleMenu=function(){histPrevMenu();const b=document.createElement('button');b.textContent='Backup dos comprovantes';b.onclick=()=>histEvidenceBackup().catch(e=>alert(e.message));el('dialog').append(b);const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;el('dialog').append(input);const restore=document.createElement('button');restore.textContent='Restaurar comprovantes';restore.onclick=()=>input.click();el('dialog').append(restore);input.onchange=async()=>{try{const file=input.files[0];if(!file)return;if(!confirm('Restaurar comprovantes no aparelho? Restaure primeiro o backup dos dados.'))return;const p=JSON.parse(await file.text());const n=await histEvidenceImport(p,histRecords());toast(n+' comprovantes restaurados')}catch(e){alert(e.message)}}};
 const histPrevContext=chatContext;chatContext=function(){return {...histPrevContext(),payments:state.payments,scheduled:state.scheduled||[],historyRecords:histRecords(),historyNotes:state.historyNotes||[]}};
 const histPrevSummary=summary;summary=function(){histPrevSummary();const button=document.createElement('button');button.className='simple-chat';button.textContent='Histórico e comprovantes'+(histRecords().length?' ('+histRecords().length+')':'');button.onclick=histView;el('resumo').append(button)};
 const histPrevDialog=chatDialog;chatDialog=function(){histPrevDialog();const b=document.createElement('button');b.textContent='Importar histórico do WhatsApp';b.onclick=histView;el('dialog').append(b);el('chatExport').onclick=()=>download('contexto-orcamento.json',JSON.stringify(chatContext(),null,2),'application/json');el('chatCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(chatContext(),null,2));toast('Contexto copiado')}catch(e){alert('Use Exportar contexto.')}}};
