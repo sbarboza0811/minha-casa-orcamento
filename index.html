@@ -399,6 +399,7 @@ function histDetail(key){
      if(!confirm('Registrar '+money(r.amount)+' como efetivamente pago? Confira também adiantamentos acumulados já lançados no app.'))return;
      next.payments.push({id:'hist-'+key,item:id,amount:r.amount,date:r.date,method:r.kind==='pagamentos'?'Pix':'Outro',supplier:'',notes:r.name+' | '+r.status+' | '+r.source,sourceKey:key});
     }else{
+     if(record.alternativeGroup&&histRecords(next).some(x=>x.key!==key&&x.project===record.project&&x.alternativeGroup===record.alternativeGroup&&x.resolution==='linked'&&x.action==='planned'))throw Error('Já existe uma alternativa escolhida neste grupo. Desfaça a conciliação anterior antes de substituir.');
      const prev=simplePlanned(items().find(x=>x.id===id)||{id,active:false,total:null});
      if(!confirm('Definir planejado de '+money(r.amount)+' para esta despesa? Valor anterior: '+(prev==null?'não informado':money(prev))+'. Não soma ao executado.'))return;
      next.planOriginal={...chatPlan(next),[id]:r.amount};next.edits[id]={...next.edits[id],active:true};record.previousPlannedPresent=Object.hasOwn(chatPlan(state),id);record.previousPlanned=record.previousPlannedPresent?chatPlan(state)[id]:null;
