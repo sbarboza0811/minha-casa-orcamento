@@ -308,6 +308,95 @@ summary=function(){
 render=function(){tab='resumo';document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='resumo');el('version').textContent='Orçamento · '+(saveFailed?'Não salvo':'Local');summary()};
 el('simpleMenu').onclick=simpleMenu;
 
+
+// Histórico financeiro importado, isolado do catálogo publicado.
+const histRecords=(s=state)=>Array.isArray(s.historyRecords)?s.historyRecords:[];
+const histKinds={orcamentos:'Cotação / orçamento',pagamentos:'Pagamento',compras:'Compra'};
+const histLabel=r=>r.project==='reforma'?'Reforma atual':'Obras anteriores';
+const histPaid=r=>r.kind==='pagamentos'&&['comprovante_verificado','confirmado_por_mensagem'].includes(r.status)||r.kind==='compras'&&r.status==='comprovante_verificado'&&r.installments===1;
+function histParse(p){
+ if(!p||p.schema_version!==1||p.moeda!=='BRL')throw Error('Arquivo de histórico inválido.');
+ const result=[],seen=new Set();
+ for(const k of Object.keys(histKinds)){
+  if(!Array.isArray(p[k])||p[k].length>1000)throw Error('Lista inválida: '+k);
+  for(const x of p[k]){
+   const id=chatId(x.id),project=chatId(x.projeto),date=chatDate(x.data),amount=chatAmount(x.valor),name=chatString(x.descricao,400),status=chatString(x.status,120),source=chatString(x.fonte||'',700);
+   if(!['anterior','reforma'].includes(project)||amount<=0||!name.trim())throw Error('Registro inválido: '+id);
+   const key='almir-'+k+'-'+id;if(seen.has(key))throw Error('Registro repetido no arquivo: '+id);seen.add(key);
+   const installments=x.parcelas??null;if(installments!==null&&(!Number.isInteger(installments)||installments<1||installments>120))throw Error('Parcelamento inválido.');
+   const parts=Array.isArray(x.itens)?x.itens.map(y=>({name:chatString(y.descricao,400),amount:chatAmount(y.valor)})):[];
+   result.push({key,kind:k,project,date,amount,name,status,source,installments,parts,notes:chatString(x.observacao||'',1000),resolution:'pending'});
+  }
+ }
+ return result;
+}
+function histMerge(p,base){
+ const incoming=histParse(p),next=JSON.parse(JSON.stringify(base)),old=histRecords(next),byKey=new Map(old.map(r=>[r.key,r]));let added=0,unchanged=0,conflicts=0;
+ for(const r of incoming){const prev=byKey.get(r.key);if(!prev){old.push(r);byKey.set(r.key,r);added++}else if(['kind','project','date','amount','name','status','source','installments','notes'].every(k=>prev[k]===r[k])&&JSON.stringify(prev.parts)===JSON.stringify(r.parts)){unchanged++}else{conflicts++}}
+ next.historyRecords=old;
+ next.historyNotes=Array.isArray(p.pendencias)?p.pendencias.slice(0,100).map(x=>chatString(x,1200)):[];
+ return {next,added,unchanged,conflicts};
+}
+let histFilter='reforma';
+function histView(){
+ const all=histRecords(),rows=all.filter(r=>histFilter==='todos'||r.project===histFilter);
+ dialog(head('Histórico importado')+'<p class="muted">Os registros ficam apenas neste aparelho. Somente pagamentos conciliados entram no executado. Compras parceladas não são automaticamente marcadas como pagas.</p><div class="actions"><button id="histImport" class="primary">Importar arquivo JSON</button><button id="histBackup">Exportar histórico</button></div><input type="file" id="histInput" accept=".json,application/json" hidden><label>Etapa<select id="histFilter"><option value="reforma">Reforma atual</option><option value="anterior">Obras anteriores</option><option value="todos">Todas</option></select></label><p><b>'+rows.length+'</b> registros · '+rows.filter(r=>r.resolution==='pending').length+' a revisar</p>'+rows.map(r=>'<div class="card"><small>'+esc(histKinds[r.kind])+' · '+esc(r.date)+' · '+esc(histLabel(r))+'</small><h3>'+esc(r.name)+'</h3><p><b>'+money(r.amount)+'</b>'+(r.installments?' · '+r.installments+'x':'')+'</p><small>'+esc(r.resolution==='pending'?'A revisar':r.resolution==='linked'?'Conciliado com despesa':r.resolution==='existing'?'Já registrado':'Arquivado')+' · '+esc(r.status.replaceAll('_',' '))+'</small><div class="actions"><button data-hist-open="'+esc(r.key)+'">Conferir detalhes</button></div></div>').join('')+(state.historyNotes?.length?'<div class="card"><h3>Pendências da extração</h3>'+state.historyNotes.map(n=>'<p>'+esc(n)+'</p>').join('')+'</div>':''));
+ el('histFilter').value=histFilter;el('histFilter').onchange=e=>{histFilter=e.target.value;histView()};
+ el('histImport').onclick=()=>el('histInput').click();
+ el('histInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5*1024*1024)throw Error('Arquivo excede 5 MB.');const p=JSON.parse(await f.text()),r=histMerge(p,state);if(!confirm('Importar '+r.added+' novos registros para revisão? '+r.unchanged+' já existentes; '+r.conflicts+' divergentes (preservados). Nenhum total será alterado nesta etapa.'))return;if(simpleStore(r.next,'Histórico importado'))histView()}catch(err){alert(err.message)}};
+ el('histBackup').onclick=()=>download('historico-obra-local.json',JSON.stringify({records:histRecords(),notes:state.historyNotes||[]},null,2),'application/json');
+ el('dialog').querySelectorAll('[data-hist-open]').forEach(b=>b.onclick=()=>histDetail(b.dataset.histOpen));
+}
+function histDetail(key){
+ const r=histRecords().find(x=>x.key===key);if(!r)return;
+ const current=r.project==='reforma',payment=histPaid(r),options=items().map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+ const matches=state.payments.filter(p=>p.date===r.date&&Math.round(p.amount*100)===Math.round(r.amount*100));
+ const isReport=r.kind==='orcamentos'&&r.parts.length>0;
+ const canPlan=r.kind==='orcamentos'||r.kind==='compras';
+ dialog(head('Conferir registro')+'<button id="histBack">Voltar ao histórico</button><h3>'+esc(r.name)+'</h3><p><b>'+money(r.amount)+'</b> · '+esc(r.date)+' · '+esc(histLabel(r))+'</p><p>'+esc(r.status.replaceAll('_',' '))+'</p><p class="muted">Fonte: '+esc(r.source)+'</p>'+(r.installments?'<p>Parcelas: '+r.installments+' · vencimentos e pagamentos a conferir.</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+r.parts.map(x=>'<p>'+esc(x.name)+' — '+money(x.amount)+'</p>').join('')+(matches.length?'<p class="muted">Possível duplicidade: '+matches.length+' pagamento(s) com a mesma data e valor. Confira antes de conciliar.</p>':'')+'<p>Status da revisão: '+esc(r.resolution)+'</p>'+(r.resolution==='pending'&&current?'<label>Vincular a uma despesa<select id="histTarget"><option value="">Escolher item</option>'+options+'<option value="new">Criar nova despesa</option></select></label><div class="actions">'+(payment?'<button id="histPay" class="primary">Registrar pagamento</button>':'')+(canPlan?'<button id="histPlan">'+(isReport?'Usar como planejado':'Usar como planejado (não pago)')+'</button>':'')+'<button id="histExisting">Já está registrado</button></div>':'')+(r.resolution==='pending'?'<button id="histArchive">Manter só no histórico</button>':'')+'<hr><h3>Comprovantes locais</h3><p class="muted">Anexe apenas o comprovante deste registro. Arquivos permanecem no aparelho.</p><input id="histEvidence" type="file" multiple accept="image/*,application/pdf"><div id="histEvidenceList"></div>');
+ el('histBack').onclick=histView;
+ if(el('histTarget')&&isReport||el('histTarget')&&r.kind==='pagamentos')el('histTarget').value=items().some(x=>x.id==='contrato-pedreiro')?'contrato-pedreiro':'';
+ const resolve=(mode)=>{
+  try{
+   const next=JSON.parse(JSON.stringify(state)),record=histRecords(next).find(x=>x.key===key);if(!record||record.resolution!=='pending')throw Error('Registro já conciliado.');
+   if(mode==='payment'||mode==='planned'){
+    if(!current)throw Error('Obra anterior não entra no resumo atual.');
+    let id=el('histTarget').value;if(!id)throw Error('Escolha a despesa.');
+    if(id==='new'){id='manual-hist-'+key;if([...next.catalog,...next.custom].some(x=>x.id===id))throw Error('Despesa já existe.');next.custom.push({id,name:r.name,room:'Geral',purchaseGroup:'outros',category:'Outros',qty:1,unit:'lote',status:'manual',waste:0,spec:''})}
+    if(mode==='payment'){
+     if(!payment)throw Error('Pagamento ainda não confirmado.');
+     if(matches.length)throw Error('Possível duplicidade. Use Já está registrado ou confira o pagamento existente.');
+     if(!confirm('Registrar '+money(r.amount)+' como efetivamente pago? Confira também adiantamentos acumulados já lançados no app.'))return;
+     next.payments.push({id:'hist-'+key,item:id,amount:r.amount,date:r.date,method:r.kind==='pagamentos'?'Pix':'Outro',supplier:'',notes:r.name+' | '+r.status+' | '+r.source,sourceKey:key});
+    }else{
+     const prev=simplePlanned(items().find(x=>x.id===id)||{id,active:false,total:null});
+     if(!confirm('Definir planejado de '+money(r.amount)+' para esta despesa? Valor anterior: '+(prev==null?'não informado':money(prev))+'. Não soma ao executado.'))return;
+     next.planOriginal={...chatPlan(next),[id]:r.amount};next.edits[id]={...next.edits[id],active:true};record.previousPlanned=prev;
+    }
+    record.linkedItem=id;record.resolution='linked';record.action=mode;
+   }else{record.resolution=mode;record.action=mode}
+   record.reviewedAt=new Date().toISOString();
+   if(simpleStore(next,'Registro revisado'))histView();
+  }catch(e){alert(e.message)}
+ };
+ if(el('histPay'))el('histPay').onclick=()=>resolve('payment');
+ if(el('histPlan'))el('histPlan').onclick=()=>resolve('planned');
+ if(el('histExisting'))el('histExisting').onclick=()=>resolve('existing');
+ if(el('histArchive'))el('histArchive').onclick=()=>resolve('archived');
+ el('histEvidence').onchange=async e=>{try{for(const f of e.target.files){if(f.size>20*1024*1024)throw Error('Máximo de 20 MB por arquivo.');if(!/^image\/|^application\/pdf$/.test(f.type))throw Error('Formato não permitido.');await histEvidenceWrite({id:uid(),record:key,name:f.name,blob:f})}await histEvidenceList(key)}catch(err){alert(err.message)}};
+ histEvidenceList(key).catch(()=>{if(el('histEvidenceList'))el('histEvidenceList').textContent='Armazenamento de arquivos indisponível.'});
+}
+function histDB(){return new Promise((res,rej)=>{const q=indexedDB.open('minhaCasa.orcamento.comprovantes',1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function histEvidenceWrite(value){const db=await histDB();try{await new Promise((res,rej)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(value);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}finally{db.close()}}
+async function histEvidenceList(key){
+ const db=await histDB();let list;try{list=await new Promise((res,rej)=>{const q=db.transaction('files').objectStore('files').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}finally{db.close()}
+ const target=el('histEvidenceList');if(!target)return;target.textContent='';
+ for(const f of list.filter(x=>x.record===key)){const b=document.createElement('button');b.textContent='Baixar '+f.name;b.onclick=()=>download(f.name,f.blob,f.blob.type);target.append(b)}
+}
+const histPrevContext=chatContext;chatContext=function(){return {...histPrevContext(),payments:state.payments,scheduled:state.scheduled||[],historyRecords:histRecords(),historyNotes:state.historyNotes||[]}};
+const histPrevSummary=summary;summary=function(){histPrevSummary();const button=document.createElement('button');button.className='simple-chat';button.textContent='Histórico e comprovantes'+(histRecords().length?' ('+histRecords().length+')':'');button.onclick=histView;el('resumo').append(button)};
+const histPrevDialog=chatDialog;chatDialog=function(){histPrevDialog();const b=document.createElement('button');b.textContent='Importar histórico do WhatsApp';b.onclick=histView;el('dialog').append(b);el('chatExport').onclick=()=>download('contexto-orcamento.json',JSON.stringify(chatContext(),null,2),'application/json');el('chatCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(chatContext(),null,2));toast('Contexto copiado')}catch(e){alert('Use Exportar contexto.')}}};
+
 theme();const hadCatalog=state.catalog.length>0;normalizeFloors();normalizeContracts();if(hadCatalog)save();render();connection();if(window.parent===window)chatLink();if(!hadCatalog)save();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
