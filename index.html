@@ -342,10 +342,31 @@ function histView(){
  const all=histRecords(),rows=all.filter(r=>histFilter==='todos'||r.project===histFilter);
  dialog(head('Histórico importado')+'<p class="muted">Os registros ficam apenas neste aparelho. Somente pagamentos conciliados entram no executado. Compras parceladas não são automaticamente marcadas como pagas.</p><div class="actions"><button id="histImport" class="primary">Importar arquivo JSON</button><button id="histBackup">Exportar histórico</button></div><input type="file" id="histInput" accept=".json,application/json" hidden><label>Etapa<select id="histFilter"><option value="reforma">Reforma atual</option><option value="anterior">Obras anteriores</option><option value="todos">Todas</option></select></label><p><b>'+rows.length+'</b> registros · '+rows.filter(r=>r.resolution==='pending').length+' a revisar</p>'+rows.map(r=>'<div class="card"><small>'+esc(histKinds[r.kind])+' · '+esc(r.date)+' · '+esc(histLabel(r))+'</small><h3>'+esc(r.name)+'</h3><p><b>'+money(r.amount)+'</b>'+(r.installments?' · '+r.installments+'x':'')+'</p><small>'+esc(r.resolution==='pending'?'A revisar':r.resolution==='linked'?'Conciliado com despesa':r.resolution==='existing'?'Já registrado':'Arquivado')+' · '+esc(r.status.replaceAll('_',' '))+'</small><div class="actions"><button data-hist-open="'+esc(r.key)+'">Conferir detalhes</button></div></div>').join('')+(state.historyNotes?.length?'<div class="card"><h3>Pendências da extração</h3>'+state.historyNotes.map(n=>'<p>'+esc(n)+'</p>').join('')+'</div>':''));
  el('histFilter').value=histFilter;el('histFilter').onchange=e=>{histFilter=e.target.value;histView()};
- el('histImport').onclick=()=>el('histInput').click();
+ el('histImport').onclick=()=>el('histInput').click();const bulk=document.createElement('button');bulk.textContent='Conciliar mão de obra';bulk.onclick=histBulk;el('histImport').parentNode.append(bulk);
  el('histInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5*1024*1024)throw Error('Arquivo excede 5 MB.');const p=JSON.parse(await f.text()),r=histMerge(p,state);if(!confirm('Importar '+r.added+' novos registros para revisão? '+r.unchanged+' já existentes; '+r.conflicts+' divergentes (preservados). Nenhum total será alterado nesta etapa.'))return;if(simpleStore(r.next,'Histórico importado'))histView()}catch(err){alert(err.message)}};
  el('histBackup').onclick=()=>download('historico-obra-local.json',JSON.stringify({records:histRecords(),notes:state.historyNotes||[]},null,2),'application/json');
  el('dialog').querySelectorAll('[data-hist-open]').forEach(b=>b.onclick=()=>histDetail(b.dataset.histOpen));
+}
+function histBulk(){
+ const item=items().find(x=>x.id==='contrato-pedreiro');
+ if(!item){alert('Atualize o catálogo antes de conciliar a mão de obra.');return}
+ const rows=histRecords().filter(r=>r.project==='reforma'&&r.resolution==='pending'&&(r.kind==='pagamentos'&&histPaid(r)||r.kind==='orcamentos'&&r.parts.length));
+ const existing=state.payments.filter(p=>paymentTarget(p.item)===item.id);
+ const duplicate=r=>state.payments.some(p=>p.date===r.date&&Math.round(p.amount*100)===Math.round(r.amount*100));
+ dialog(head('Conferir mão de obra')+'<button id="histBulkBack">Voltar</button><p>Planejado atual: <b>'+(simplePlanned(item)==null?'—':money(simplePlanned(item)))+'</b> · Pago atual: <b>'+money(item.paid)+'</b></p><p class="muted">Selecione apenas os lançamentos que ainda não constam no app. Orçamento informado não é contrato fechado.</p>'+rows.map(r=>'<label style="display:flex;align-items:flex-start;gap:10px"><input type="checkbox" style="width:auto" data-bulk-key="'+esc(r.key)+'" '+(r.kind==='pagamentos'&&duplicate(r)?'disabled':'')+'><span>'+esc(r.name)+' · '+money(r.amount)+'<br><small>'+esc(r.date)+' · '+(r.kind==='orcamentos'?'Substitui o planejado':duplicate(r)?'Possível duplicidade — bloqueado':esc(r.status.replaceAll('_',' ')))+'</small></span></label>').join('')+(existing.length?'<details><summary>Pagamentos já cadastrados ('+existing.length+')</summary>'+existing.map(p=>'<p>'+esc(p.date)+' · '+money(p.amount)+' · '+esc(p.notes||'')+'</p>').join('')+'</details>':'')+'<button class="primary" id="histBulkApply">Aplicar selecionados</button>');
+ el('histBulkBack').onclick=histView;
+ el('histBulkApply').onclick=()=>{try{
+  const selected=[...el('dialog').querySelectorAll('[data-bulk-key]:checked')].map(x=>x.dataset.bulkKey);
+  if(!selected.length)throw Error('Selecione pelo menos um registro.');
+  if(!confirm('Aplicar '+selected.length+' registros à mão de obra atual? Confira se os pagamentos não estão incluídos em valores acumulados.'))return;
+  const next=JSON.parse(JSON.stringify(state));
+  for(const key of selected){const r=histRecords(next).find(x=>x.key===key);if(!r||r.resolution!=='pending'||r.project!=='reforma')throw Error('Registro indisponível.');
+   if(r.kind==='pagamentos'){if(!histPaid(r)||next.payments.some(p=>p.sourceKey===key||p.date===r.date&&Math.round(p.amount*100)===Math.round(r.amount*100)))throw Error('Pagamento duplicado ou não confirmado.');next.payments.push({id:'hist-'+key,item:item.id,amount:r.amount,date:r.date,method:'Pix',supplier:'',notes:r.name+' | '+r.status+' | '+r.source,sourceKey:key});r.action='payment'}
+   else{r.previousPlanned=Object.hasOwn(chatPlan(next),item.id)?chatPlan(next)[item.id]:null;r.previousPlannedPresent=Object.hasOwn(chatPlan(next),item.id);next.planOriginal={...chatPlan(next),[item.id]:r.amount};next.edits[item.id]={...next.edits[item.id],active:true};r.action='planned'}
+   r.linkedItem=item.id;r.resolution='linked';r.reviewedAt=new Date().toISOString();
+  }
+  if(simpleStore(next,'Mão de obra conciliada'))histView();
+ }catch(e){alert(e.message)}};
 }
 function histDetail(key){
  const r=histRecords().find(x=>x.key===key);if(!r)return;
@@ -353,8 +374,17 @@ function histDetail(key){
  const matches=state.payments.filter(p=>p.date===r.date&&Math.round(p.amount*100)===Math.round(r.amount*100));
  const isReport=r.kind==='orcamentos'&&r.parts.length>0;
  const canPlan=r.kind==='orcamentos'||r.kind==='compras';
- dialog(head('Conferir registro')+'<button id="histBack">Voltar ao histórico</button><h3>'+esc(r.name)+'</h3><p><b>'+money(r.amount)+'</b> · '+esc(r.date)+' · '+esc(histLabel(r))+'</p><p>'+esc(r.status.replaceAll('_',' '))+'</p><p class="muted">Fonte: '+esc(r.source)+'</p>'+(r.installments?'<p>Parcelas: '+r.installments+' · vencimentos e pagamentos a conferir.</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+r.parts.map(x=>'<p>'+esc(x.name)+' — '+money(x.amount)+'</p>').join('')+(matches.length?'<p class="muted">Possível duplicidade: '+matches.length+' pagamento(s) com a mesma data e valor. Confira antes de conciliar.</p>':'')+'<p>Status da revisão: '+esc(r.resolution)+'</p>'+(r.resolution==='pending'&&current?'<label>Vincular a uma despesa<select id="histTarget"><option value="">Escolher item</option>'+options+'<option value="new">Criar nova despesa</option></select></label><div class="actions">'+(payment?'<button id="histPay" class="primary">Registrar pagamento</button>':'')+(canPlan?'<button id="histPlan">'+(isReport?'Usar como planejado':'Usar como planejado (não pago)')+'</button>':'')+'<button id="histExisting">Já está registrado</button></div>':'')+(r.resolution==='pending'?'<button id="histArchive">Manter só no histórico</button>':'')+'<hr><h3>Comprovantes locais</h3><p class="muted">Anexe apenas o comprovante deste registro. Arquivos permanecem no aparelho.</p><input id="histEvidence" type="file" multiple accept="image/*,application/pdf"><div id="histEvidenceList"></div>');
- el('histBack').onclick=histView;
+ dialog(head('Conferir registro')+'<button id="histBack">Voltar ao histórico</button><h3>'+esc(r.name)+'</h3><p><b>'+money(r.amount)+'</b> · '+esc(r.date)+' · '+esc(histLabel(r))+'</p><p>'+esc(r.status.replaceAll('_',' '))+'</p><p class="muted">Fonte: '+esc(r.source)+'</p>'+(r.installments?'<p>Parcelas: '+r.installments+' · vencimentos e pagamentos a conferir.</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+r.parts.map(x=>'<p>'+esc(x.name)+' — '+money(x.amount)+'</p>').join('')+(matches.length?'<p class="muted">Possível duplicidade: '+matches.length+' pagamento(s) com a mesma data e valor. Confira antes de conciliar.</p>':'')+'<p>Status da revisão: '+esc(r.resolution)+'</p>'+(r.resolution==='pending'&&current?'<label>Vincular a uma despesa<select id="histTarget"><option value="">Escolher item</option>'+options+'<option value="new">Criar nova despesa</option></select></label><div class="actions">'+(payment?'<button id="histPay" class="primary">Registrar pagamento</button>':'')+(canPlan?'<button id="histPlan">'+(isReport?'Usar como planejado':'Usar como planejado (não pago)')+'</button>':'')+'<button id="histExisting">Já está registrado</button></div>':'')+(r.resolution==='pending'?'<button id="histArchive">Manter só no histórico</button>':'')+(r.resolution==='linked'?'<button id="histUndo">Desfazer conciliação</button>':'')+'<hr><h3>Comprovantes locais</h3><p class="muted">Anexe apenas o comprovante deste registro. Arquivos permanecem no aparelho.</p><input id="histEvidence" type="file" multiple accept="image/*,application/pdf"><div id="histEvidenceList"></div>');
+ el('histBack').onclick=histView;if(el('histUndo'))el('histUndo').onclick=()=>{try{
+ const next=JSON.parse(JSON.stringify(state)),rec=histRecords(next).find(x=>x.key===key);
+ if(!rec||rec.resolution!=='linked')throw Error('Registro não conciliado.');
+ if(!confirm('Desfazer somente esta conciliação?'))return;
+ if(rec.action==='payment'){const p=next.payments.find(x=>x.sourceKey===key);if(!p||p.amount!==rec.amount||p.date!==rec.date||p.item!==rec.linkedItem)throw Error('Pagamento foi alterado. Revise manualmente.');next.payments=next.payments.filter(x=>x.sourceKey!==key)}
+ else if(rec.action==='planned'){if(chatPlan(next)[rec.linkedItem]!==rec.amount)throw Error('Planejado mudou após a conciliação. Revise manualmente.');if(histRecords(next).some(x=>x.key!==key&&x.resolution==='linked'&&x.action==='planned'&&x.linkedItem===rec.linkedItem&&x.reviewedAt>=rec.reviewedAt))throw Error('Desfaça primeiro a conciliação mais recente.');next.planOriginal={...chatPlan(next)};if(rec.previousPlannedPresent)next.planOriginal[rec.linkedItem]=rec.previousPlanned;else delete next.planOriginal[rec.linkedItem]}
+ rec.resolution='pending';delete rec.linkedItem;delete rec.action;delete rec.reviewedAt;
+ if(simpleStore(next,'Conciliação desfeita'))histView();
+ }catch(e){alert(e.message)}};
+ 
  if(el('histTarget')&&isReport||el('histTarget')&&r.kind==='pagamentos')el('histTarget').value=items().some(x=>x.id==='contrato-pedreiro')?'contrato-pedreiro':'';
  const resolve=(mode)=>{
   try{
@@ -371,7 +401,7 @@ function histDetail(key){
     }else{
      const prev=simplePlanned(items().find(x=>x.id===id)||{id,active:false,total:null});
      if(!confirm('Definir planejado de '+money(r.amount)+' para esta despesa? Valor anterior: '+(prev==null?'não informado':money(prev))+'. Não soma ao executado.'))return;
-     next.planOriginal={...chatPlan(next),[id]:r.amount};next.edits[id]={...next.edits[id],active:true};record.previousPlanned=prev;
+     next.planOriginal={...chatPlan(next),[id]:r.amount};next.edits[id]={...next.edits[id],active:true};record.previousPlannedPresent=Object.hasOwn(chatPlan(state),id);record.previousPlanned=record.previousPlannedPresent?chatPlan(state)[id]:null;
     }
     record.linkedItem=id;record.resolution='linked';record.action=mode;
    }else{record.resolution=mode;record.action=mode}
